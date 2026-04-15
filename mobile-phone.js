@@ -394,7 +394,7 @@ class MobilePhone {
                                                     </div>
                                                     <div class="app-icon" data-app="profile">
                                                         <div class="app-icon-bg green">📋</div>
-                                                        <span class="app-label">档案</span>
+                                                        <span class="app-label">相册</span>
                                                     </div>
                                                 </div>
 
@@ -1544,7 +1544,7 @@ class MobilePhone {
                 customHandler: this.handleParallelEventsApp.bind(this),
             },
             'profile': {
-                name: '档案',
+                name: '相册',
                 content: null, // 将由profile-app动态生成
                 isCustomApp: true,
                 customHandler: this.handleProfileApp.bind(this),
@@ -2737,42 +2737,42 @@ class MobilePhone {
     // 处理档案管理应用
     async handleProfileApp() {
         try {
-            console.log('[Mobile Phone] 开始处理档案管理应用...');
+            console.log('[Mobile Phone] 开始处理相册应用...');
 
             // 显示加载状态
             document.getElementById('app-content').innerHTML = `
                 <div class="loading-placeholder">
                     <div class="loading-icon">⏳</div>
-                    <div class="loading-text">正在加载档案管理...</div>
+                    <div class="loading-text">正在加载相册...</div>
                 </div>
             `;
 
             // 确保档案应用已加载
-            console.log('[Mobile Phone] 加载档案应用模块...');
+            console.log('[Mobile Phone] 加载相册应用模块...');
             await this.loadProfileApp();
 
             // 检查档案应用是否就绪
             if (!window.profileApp) {
-                throw new Error('档案应用未就绪');
+                throw new Error('相册应用未就绪');
             }
 
             // 获取档案应用内容
-            console.log('[Mobile Phone] 获取档案应用内容...');
+            console.log('[Mobile Phone] 获取相册应用内容...');
             const content = window.profileApp.getAppContent();
 
             if (!content || content.trim() === '') {
-                throw new Error('档案应用内容为空');
+                throw new Error('相册应用内容为空');
             }
 
             document.getElementById('app-content').innerHTML = content;
 
-            console.log('[Mobile Phone] ✅ 档案应用加载完成');
+            console.log('[Mobile Phone] ✅ 相册应用加载完成');
         } catch (error) {
-            console.error('[Mobile Phone] ❌ 档案应用加载失败:', error);
+            console.error('[Mobile Phone] ❌ 相册应用加载失败:', error);
             document.getElementById('app-content').innerHTML = `
                 <div class="error-placeholder">
                     <div class="error-icon">❌</div>
-                    <div class="error-text">档案应用加载失败</div>
+                    <div class="error-text">相册应用加载失败</div>
                     <div class="error-detail">${error.message}</div>
                     <button onclick="window.mobilePhone.handleProfileApp()" class="retry-button">重试</button>
                 </div>
@@ -7416,3 +7416,43 @@ initMobilePhone();
 
 // 创建全局的showToast函数供其他模块使用
 window.showMobileToast = MobilePhone.showToast.bind(MobilePhone);
+
+// 为酒馆助手脚本和其他外部脚本提供稳定的调用入口
+window.MobilePhoneBridge = {
+    isReady() {
+        return !!(window.mobilePhone && typeof window.mobilePhone.showPhone === 'function');
+    },
+
+    async show() {
+        if (!this.isReady()) {
+            throw new Error('手机插件未初始化完成');
+        }
+
+        window.mobilePhone.showPhone();
+        return true;
+    },
+
+    async toggle() {
+        if (!this.isReady()) {
+            throw new Error('手机插件未初始化完成');
+        }
+
+        window.mobilePhone.togglePhone();
+        return !!window.mobilePhone.isVisible;
+    },
+
+    async open(appName = 'profile') {
+        if (!this.isReady()) {
+            throw new Error('手机插件未初始化完成');
+        }
+
+        window.mobilePhone.showPhone();
+        await new Promise(resolve => setTimeout(resolve, 120));
+        window.mobilePhone.openApp(appName);
+        return appName;
+    },
+
+    async openGallery() {
+        return this.open('profile');
+    },
+};
